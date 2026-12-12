@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --font-mono-ascii: "JetBrains Mono", "Consolas", "SFMono-Regular", Menlo, Monaco, monospace;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: #030103;
+  overflow: hidden;
+  font-family: var(--font-mono-ascii);
+}
+
+.ascii-stage {
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@keyframes hudPulse {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+.dot-pulse {
+  animation: hudPulse 2.4s ease-in-out infinite;
+}
+
+.code-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.code-scroll::-webkit-scrollbar-track {
+  background: rgba(12, 4, 7, 0.7);
+}
+
+.code-scroll::-webkit-scrollbar-thumb {
+  background: rgba(168, 28, 52, 0.42);
+  border-radius: 3px;
+}
+
+.code-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(215, 40, 68, 0.68);
+}
