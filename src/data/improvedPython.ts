@@ -30,7 +30,7 @@ STAGE_NAMES = [
     "SHARINGAN // ONE TOMOE",
     "SHARINGAN // TWO TOMOE",
     "SHARINGAN // THREE TOMOE",
-    "MANGEKYO // ITACHI",
+    "MANGEKYO // SASUKE",
 ]
 
 WHISPERS = [
@@ -38,7 +38,7 @@ WHISPERS = [
     "PERCEPTION AWAKENING",
     "KINETIC CLARITY LOCKED",
     "PREDICTIVE GAZE COMPLETE",
-    "WITHIN THE TSUKUYOMI",
+    "FLAMES OF AMATERASU",
 ]
 
 
@@ -53,11 +53,6 @@ def lerp(a, b, t):
 def smoothstep(e0, e1, x):
     t = clamp((x - e0) / (e1 - e0))
     return t * t * (3.0 - 2.0 * t)
-
-
-def smin(a, b, k):
-    h = clamp(0.5 + 0.5 * (b - a) / k)
-    return b * (1.0 - h) + a * h - k * h * (1.0 - h)
 
 
 def hx(r, g, b):
@@ -82,7 +77,7 @@ def sample_lid(t, blink, gaze_y, squint):
 
 
 def seal_sdf(lx, ly, r, a, stage):
-    """Anti-aliased SDF for 1/2/3 curved tomoe and Itachi's 3-blade Mangekyo."""
+    """Anti-aliased SDF for 1/2/3 curved tomoe and Sasuke's six-petal Mangekyo."""
     if stage == 0:
         return 10.0
 
@@ -110,21 +105,17 @@ def seal_sdf(lx, ly, r, a, stage):
                     d_min = d_tail
         return d_min
 
-    # Stage 4: Itachi-inspired spiraling 3-blade pinwheel with central red pinhole
-    d_hub = r - 0.226
-    d_outer = 0.848 - r
-    ur = clamp((r - 0.16) / 0.71)
-    swirl = 1.38 * (ur ** 1.15)
-    rel = a - swirl
-    sec = math.atan2(math.sin(rel * 3.0), math.cos(rel * 3.0)) / 3.0
-    delta = sec - 0.075 * math.sin(ur * math.pi * 0.92)
-    rim_flare = 0.28 * (smoothstep(0.55, 1.0, ur) ** 1.65)
-    hub_flare = 0.18 * ((1.0 - ur) ** 2.4)
-    w_lead = 0.165 + 0.085 * ur + hub_flare
-    w_trail = 0.165 + 0.175 * math.sin(ur * math.pi * 0.88) + rim_flare + hub_flare
-    d_blade = (delta - w_lead if delta >= 0 else -delta - w_trail) * max(0.24, r)
-    seal = smin(smin(d_hub, d_blade, 0.068), d_outer, 0.076)
-    return max(seal, 0.094 - r)
+    # Three intersecting red ellipses with black outlines and a central pupil.
+    def ellipse(minor, major):
+        return 1.0 - math.hypot(minor / 0.33, major / 0.90)
+
+    diagonal = math.sqrt(3) / 2
+    vertical = ellipse(lx, ly)
+    rising = ellipse(0.5 * lx + diagonal * ly, -diagonal * lx + 0.5 * ly)
+    falling = ellipse(0.5 * lx - diagonal * ly, diagonal * lx + 0.5 * ly)
+    interior = max(vertical, rising, falling) * 0.33
+    outline = min(abs(vertical), abs(rising), abs(falling)) * 0.33
+    return min(interior, outline - 0.023, r - 0.145)
 
 
 class CrimsonEyeApp:
@@ -301,9 +292,6 @@ class CrimsonEyeApp:
                         rim = math.exp(-((ds / 0.048) ** 2)) * 0.5
                         ir_r = min(255.0, ir_r + rim * 120)
                         ir_g = min(255.0, ir_g + rim * 30)
-                    if stage == 4 and ir < 0.105:
-                        pin = 1.0 - smoothstep(0.045, 0.10, ir)
-                        ir_r, ir_g, ir_b = lerp(ir_r, 255, pin), lerp(ir_g, 44, pin), lerp(ir_b, 56, pin)
                 if stage < 4:
                     pr = math.hypot(uxi + self.gx * 0.03, uyi + self.gy * 0.02)
                     dark = max(dark, 1.0 - smoothstep(0.24, 0.285, pr))

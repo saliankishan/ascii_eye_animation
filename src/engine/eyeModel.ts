@@ -16,7 +16,7 @@ export interface EyeGridOutput {
   glow: Uint8Array;
   /** Normalized flash tint (0..1) for subtle viewport aura sync */
   auraEnergy: number;
-  /** True during Tsukuyomi negative-inversion pulse frames */
+  /** True during negative-inversion pulse frames */
   invertPulse: boolean;
 }
 
@@ -47,12 +47,6 @@ function lerp(a: number, b: number, t: number): number {
 function smoothstep(e0: number, e1: number, x: number): number {
   const t = clamp((x - e0) / (e1 - e0));
   return t * t * (3 - 2 * t);
-}
-
-/** Polynomial smooth minimum for silky liquid blade-to-ring fillets */
-function smin(a: number, b: number, k: number): number {
-  const h = clamp(0.5 + (0.5 * (b - a)) / k, 0, 1);
-  return b * (1 - h) + a * h - k * h * (1 - h);
 }
 
 /** Fast deterministic hash returning 0..1 */
@@ -458,7 +452,7 @@ export class CrimsonEyeEngine {
 
   /**
    * Evaluate crisp anti-aliased signed distance (negative = solid black ink seal)
-   * for the Sharingan tomoe (stages 1-3) and Itachi Mangekyo Sharingan (stage 4).
+   * for the Sharingan tomoe (stages 1-3) and Sasuke Mangekyo Sharingan (stage 4).
    */
   private evalSealSDF(
     lx: number,
@@ -500,35 +494,17 @@ export class CrimsonEyeEngine {
       return dMin;
     }
 
-    // Stage 4: Iconic Itachi Uchiha 3-blade pinwheel Mangekyo Sharingan
-    const dHub = r - 0.226;
-    const dOuterRing = 0.848 - r;
-
-    const uR = clamp((r - 0.16) / (0.87 - 0.16), 0, 1);
-    // Bold signature pinwheel swirl sweeping gracefully from hub into the thick black perimeter ring
-    const swirl = 1.38 * Math.pow(uR, 1.15);
-    const rel = a - swirl;
-    const sec = Math.atan2(Math.sin(rel * 3), Math.cos(rel * 3)) / 3; // [-pi/3, pi/3]
-
-    const centerShift = 0.075 * Math.sin(uR * Math.PI * 0.92);
-    const delta = sec - centerShift;
-
-    // Sleek concave inner lead curve + muscular swirling outer scythe hook flaring into outer ring
-    const rimFlare = 0.28 * Math.pow(smoothstep(0.55, 1.0, uR), 1.65);
-    const hubFlare = 0.18 * Math.pow(1 - uR, 2.4);
-    const wLead = 0.165 + 0.085 * uR + hubFlare;
-    const wTrail = 0.165 + 0.175 * Math.sin(uR * Math.PI * 0.88) + rimFlare + hubFlare;
-
-    const dAng = delta >= 0 ? delta - wLead : -delta - wTrail;
-    const dBlade = dAng * Math.max(0.24, r);
-
-    // Smooth-min produces clean curved liquid fillets uniting hub, 3 blades, and thick outer band
-    let seal = smin(dHub, dBlade, 0.068);
-    seal = smin(seal, dOuterRing, 0.076);
-
-    // Carve the sharp glowing crimson pinhole right at dead center of the pupil
-    const dPin = 0.094 - r;
-    return Math.max(seal, dPin);
+    // Three crossing crimson ellipses. Negative distances ink the background,
+    // the narrow outlines between overlapping petals, and the central pupil.
+    const ellipse = (minor: number, major: number) =>
+      1 - Math.sqrt((minor / 0.33) ** 2 + (major / 0.90) ** 2);
+    const diagonal = Math.sqrt(3) / 2;
+    const vertical = ellipse(lx, ly);
+    const rising = ellipse(0.5 * lx + diagonal * ly, -diagonal * lx + 0.5 * ly);
+    const falling = ellipse(0.5 * lx - diagonal * ly, diagonal * lx + 0.5 * ly);
+    const interior = Math.max(vertical, rising, falling) * 0.33;
+    const outline = Math.min(Math.abs(vertical), Math.abs(rising), Math.abs(falling)) * 0.33;
+    return Math.min(interior, outline - 0.023, r - 0.145);
   }
 
   public renderGrid(
@@ -553,7 +529,7 @@ export class CrimsonEyeEngine {
     const isGlitch = gNorm > 0;
     const glitchTick = Math.floor(this.time * 26);
 
-    // Stark brief Tsukuyomi negative-inversion flash frames during early/mid fracture
+    // Stark brief negative-inversion flash frames during early/mid fracture
     const invertPulse =
       isGlitch &&
       ((gNorm > 0.84 && gNorm < 0.94) ||
@@ -660,7 +636,7 @@ export class CrimsonEyeEngine {
     const veinShiftU = -irisCx * 0.72;
     const veinShiftV = -irisCy * 0.72;
 
-    // Subtle Tsukuyomi atmospheric crimson bleed tint under lower waterline in stage 4
+    // Subtle atmospheric crimson bleed tint under lower waterline in stage 4
     const strainTint = this.mangekyoMix * (0.42 + 0.14 * breathing);
 
     // Precompute cell coordinates & evaluate optical field
@@ -926,7 +902,7 @@ export class CrimsonEyeEngine {
               irG = lerp(irG, 0, limbusDark * 0.97);
               irB = lerp(irB, 3, limbusDark * 0.94);
 
-              // Evaluate Sharingan tomoe or Itachi Mangekyo seal markings (anti-aliased SDF!)
+              // Evaluate Sharingan tomoe or Sasuke Mangekyo seal markings (anti-aliased SDF!)
               let isDarkSeal = 0;
               if (activeStage > 0) {
                 const dSeal = this.evalSealSDF(lx, ly, ir, ia, activeStage);
@@ -943,17 +919,9 @@ export class CrimsonEyeEngine {
                   cellGlow = Math.max(cellGlow, rim * 0.48 * irisAlpha);
                 }
 
-                // Bright scarlet center pinhole gleam in Itachi's Mangekyo
-                if (activeStage === 4 && ir < 0.11) {
-                  const pinCore = 1 - smoothstep(0.045, 0.102, ir);
-                  irR = lerp(irR, 255, pinCore);
-                  irG = lerp(irG, 44, pinCore);
-                  irB = lerp(irB, 56, pinCore);
-                  cellGlow = Math.max(cellGlow, pinCore * 0.95);
-                }
               }
 
-              // Deep black pupil core (Stages 0-3; Stage 4 sculpts hub + crimson center dot via SDF above)
+              // Deep black pupil core (Stages 0-3; stage 4 includes the pupil in its seal)
               let pupilMask = 0;
               if (activeStage < 4) {
                 // Tiny subtle inward pupil parallax relative to outer iris margin
@@ -1139,17 +1107,6 @@ export class CrimsonEyeEngine {
                 smoothstep(1.12, 0.76, t);
               skinL *= 1 - troughDark * 0.46;
 
-              // Restrained iconic Itachi-style diagonal nasojugal stress crease descending smoothly inward-down
-              const itachiLineU = -0.68 + (vs - 0.14) * 0.76;
-              if (vs > 0.13 && vs < 0.74) {
-                const dLine = Math.abs(u - itachiLineU);
-                const lineMask =
-                  Math.exp(-Math.pow(dLine / 0.022, 2)) *
-                  smoothstep(0.13, 0.25, vs) *
-                  smoothstep(0.74, 0.44, vs);
-                skinL *= 1 - lineMask * (0.48 + this.mangekyoMix * 0.22);
-              }
-
               // Delicate lit upper cheekbone dome glowing faintly underneath eye shadow
               const cheekGlow = Math.exp(-((u - 0.26) ** 2 / 0.58 + (vs - 0.48) ** 2 / 0.14));
               skinL += cheekGlow * 0.18 * vignette;
@@ -1260,7 +1217,7 @@ export class CrimsonEyeEngine {
           if (ASCII_RAMP[glyphIdx] === ' ') glyphIdx = 1;
         }
 
-        // Brief stark Tsukuyomi negative-scarlet inversion strobe during glitch kickoff
+        // Brief stark negative-scarlet inversion strobe during glitch kickoff
         if (invertPulse && (lumRaw > 0.06 || insideAperture)) {
           const inv = 1 - clamp(lumRaw * 1.15);
           if (r > g * 1.55) {

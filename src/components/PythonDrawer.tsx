@@ -9,7 +9,7 @@ interface PythonDrawerProps {
 const IMPROVEMENTS = [
   'Fixed tomoe angle bug (a - ang was constant) with teardrop SDF heads + tails',
   'Circular foreshortened iris using uniform viewport scale instead of oval stretch',
-  'True 3-blade spiraling Itachi Mangekyo SDF with central crimson pinhole',
+  'Sasuke Mangekyo with six crimson petals and a dark central pupil',
   '3D sclera shading, upper lid shadow, lacrimal tear duct, crease fold & waterline',
   '68-char ASCII ramp + pooled canvas text items (itemconfigure) for smooth FPS',
 ];

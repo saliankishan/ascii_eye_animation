@@ -88,9 +88,9 @@ export const STAGE_META: Record<EyeStage, StageMeta> = {
   },
   4: {
     stage: 4,
-    title: 'MANGEKYO // ITACHI',
+    title: 'MANGEKYO // SASUKE',
     short: 'MANGEKYO',
-    whisper: 'WITHIN THE TSUKUYOMI',
+    whisper: 'FLAMES OF AMATERASU',
     accent: '#ff2b4a',
   },
 };
